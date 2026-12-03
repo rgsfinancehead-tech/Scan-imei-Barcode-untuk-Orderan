@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan IMEI</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f4f6f8; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  select, input, button { font-size: 16px; padding: 10px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+  button { background: #1f4e78; color: #fff; border: 0; border-radius: 6px; }
+  button.abu { background: #777; }
+  #wrapKamera { position: relative; display: none; margin-bottom: 8px; }
+  #kamera { width: 100%; background: #000; border-radius: 6px; display: block; }
+  #garis { position: absolute; left: 5%; right: 5%; top: 50%; height: 2px; background: rgba(255,0,0,.7); }
+  #kontrol { display: none; gap: 8px; margin-bottom: 8px; }
+  #kontrol button, #kontrol input { margin: 0; }
+  #info, #status { font-size: 13px; color: #444; margin-bottom: 8px; }
+  .hasil { padding: 8px; margin: 4px 0; border-radius: 6px; font-size: 14px; }
+  .ok { background: #e2f0d9; } .warn { background: #fff2cc; } .gagal { background: #f4cccc; }
+  #setelan { display: none; background: #fff; padding: 10px; border-radius: 6px; margin-bottom: 8px; }
+  label { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+<h1>Scan IMEI ke LIST ORDERAN</h1>
+
+<div id="setelan">
+  <label>URL Aplikasi Web (berakhiran /exec)</label>
+  <input id="url" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>PIN</label>
+  <input id="pin" type="password" autocomplete="off">
+  <label>Nama Anda (untuk catatan)</label>
+  <input id="operator" autocomplete="off">
+  <button onclick="simpanSetelan()">Simpan</button>
+</div>
+<button class="abu" id="btnSetelan" onclick="bukaSetelan()">Pengaturan</button>
+
+<select id="cust"><option value="">Memuat customer...</option></select>
+<div id="info"></div>
+<button id="btnKamera" onclick="mulaiKamera()">Buka Kamera</button>
+<div id="wrapKamera"><video id="kamera" playsinline muted></video><div id="garis"></div></div>
+<div id="kontrol">
+  <button class="abu" id="btnSenter" onclick="senter()" style="display:none">Senter</button>
+  <input type="range" id="zoom" style="display:none" oninput="aturZoom(this.value)">
+</div>
+<div id="status"></div>
+<input id="manual" inputmode="numeric" placeholder="Atau ketik / scan IMEI 15 angka lalu Enter" autocomplete="off">
+<button class="abu" onclick="muatDaftar()">Muat Ulang Daftar</button>
+<div id="hasil"></div>
+
+<script>
+var sibuk = false, terakhir = '', waktuTerakhir = 0, stream = null, track = null, detektor = null, senterNyala = false;
+var set = { url: localStorage.getItem('scUrl') || '', pin: localStorage.getItem('scPin') || '', operator: localStorage.getItem('scOp') || '' };
+
+function bukaSetelan() {
+  document.getElementById('url').value = set.url;
+  document.getElementById('pin').value = set.pin;
+  document.getElementById('operator').value = set.operator;
+  document.getElementById('setelan').style.display = 'block';
+}
+function simpanSetelan() {
+  set.url = document.getElementById('url').value.trim();
+  set.pin = document.getElementById('pin').value.trim();
+  set.operator = document.getElementById('operator').value.trim();
+  localStorage.setItem('scUrl', set.url); localStorage.setItem('scPin', set.pin); localStorage.setItem('scOp', set.operator);
+  document.getElementById('setelan').style.display = 'none';
+  muatDaftar();
+}
+
+// Content-Type text/plain agar tidak memicu preflight CORS di Apps Script
+function api(isi) {
+  isi.pin = set.pin; isi.operator = set.operator;
+  return fetch(set.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi) })
+    .then(function (r) { return r.json(); })
+    .catch(function (e) { return { ok: false, msg: 'Tidak tersambung: ' + e.message }; });
+}
+
+function muatDaftar() {
+  if (!set.url || !set.pin) { bukaSetelan(); return; }
+  api({ aksi: 'daftar' }).then(function (r) {
+    if (!r.ok) { catat(r.msg, 'gagal'); return; }
+    var s = document.getElementById('cust'), pilih = s.value;
+    s.innerHTML = '<option value="">-- pilih customer --</option>';
+    r.data.forEach(function (x) {
+      var o = document.createElement('option');
+      o.value = x.cust; o.textContent = x.cust + ' (sisa ' + x.sisa + ' unit)';
+      o.setAttribute('data-tipe', x.tipe.join(', '));
+      s.appendChild(o);
+    });
+    s.value = pilih; tampilInfo();
+  });
+}
+
+function tampilInfo() {
+  var s = document.getElementById('cust'), o = s.options[s.selectedIndex];
+  document.getElementById('info').textContent = o && o.getAttribute('data-tipe') ? 'Belum ada IMEI: ' + o.getAttribute('data-tipe') : '';
+}
+document.getElementById('cust').addEventListener('change', tampilInfo);
+
+function bunyi(ok) {
+  try {
+    var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator();
+    o.frequency.value = ok ? 880 : 220; o.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? 0.12 : 0.5));
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? 80 : [200, 100, 200]);
+}
+function catat(teks, kelas) {
+  var d = document.createElement('div');
+  d.className = 'hasil ' + kelas; d.textContent = teks;
+  var h = document.getElementById('hasil'); h.insertBefore(d, h.firstChild);
+}
+
+function kirim(imei) {
+  var cust = document.getElementById('cust').value;
+  if (!cust) { catat('Pilih customer dulu.', 'gagal'); bunyi(false); return; }
+  if (sibuk) return;
+  sibuk = true;
+  api({ aksi: 'proses', cust: cust, imei: imei }).then(function (r) {
+    sibuk = false;
+    catat(imei + ': ' + r.msg, r.ok ? (r.warn ? 'warn' : 'ok') : 'gagal');
+    bunyi(r.ok);
+    if (r.ok) muatDaftar();
+  });
+}
+
+document.getElementById('manual').addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+  var v = this.value.trim(); this.value = '';
+  if (v) kirim(v);
+});
+
+async function mulaiKamera() {
+  if (!('BarcodeDetector' in window)) { catat('Browser belum mendukung baca barcode. Pakai Chrome terbaru di Android, atau ketik/scan manual.', 'gagal'); return; }
+  try {
+    detektor = new BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'itf', 'codabar'] });
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    track = stream.getVideoTracks()[0];
+    var cap = track.getCapabilities ? track.getCapabilities() : {};
+    try { if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+    if (cap.zoom) { var z = document.getElementById('zoom'); z.min = cap.zoom.min; z.max = cap.zoom.max; z.step = cap.zoom.step || 0.1; z.value = cap.zoom.min; z.style.display = 'block'; }
+    if (cap.torch) document.getElementById('btnSenter').style.display = 'block';
+    document.getElementById('kontrol').style.display = 'grid';
+    var v = document.getElementById('kamera');
+    v.srcObject = stream; document.getElementById('wrapKamera').style.display = 'block'; await v.play();
+    document.getElementById('btnKamera').style.display = 'none';
+    document.getElementById('status').textContent = 'Arahkan barcode IMEI ke garis merah, jarak sekitar 10-20 cm. Pakai zoom bila kecil.';
+    setInterval(baca, 150);
+  } catch (e) {
+    catat('Kamera tidak bisa dibuka (' + e.name + '). Cek izin kamera di Chrome, atau pakai kolom ketik/scan manual.', 'gagal');
+  }
+}
+function atur(c) { if (track) track.applyConstraints({ advanced: [c] }).catch(function () {}); }
+function aturZoom(v) { atur({ zoom: Number(v) }); }
+function senter() { senterNyala = !senterNyala; atur({ torch: senterNyala }); }
+
+async function baca() {
+  var v = document.getElementById('kamera');
+  if (!detektor || v.readyState < 2 || sibuk) return;
+  try {
+    var kode = await detektor.detect(v);
+    for (var i = 0; i < kode.length; i++) {
+      var angka = String(kode[i].rawValue).replace(/\D/g, '');
+      if (angka.length !== 15) continue;
+      var kini = Date.now();
+      if (angka === terakhir && kini - waktuTerakhir < 4000) return;
+      terakhir = angka; waktuTerakhir = kini;
+      kirim(angka);
+      return;
+    }
+  } catch (e) {}
+}
+
+muatDaftar();
+</script>
+</body>
+</html>
