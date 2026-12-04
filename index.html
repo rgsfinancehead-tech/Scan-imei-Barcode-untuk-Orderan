@@ -145,7 +145,7 @@ function muat(keep){
     data=r.data;
     var sel=$('selCust'),prev=keep||curCust;
     sel.innerHTML='';
-    if(!data.length){sel.innerHTML='<option>(tidak ada order)</option>';curCust=null;render();msg('Tidak ada order dalam '+'14 hari terakhir.','warn');return}
+    if(!data.length){sel.innerHTML='<option>(tidak ada order)</option>';curCust=null;render();msg('Tidak ada unit yang perlu di-scan.','warn');return}
     data.forEach(function(c,i){
       var d=c.units.filter(function(u){return u.imei.length===15}).length;
       var o=document.createElement('option');o.value=c.cust;
@@ -171,7 +171,7 @@ function render(){
   c.units.forEach(function(u){
     var d=isDone(u),el=document.createElement('div');
     el.className='u '+(d?'done':'pend')+(active===u.baris?' active':'');
-    el.innerHTML='<div class="dot">'+(d?'✓':'○')+'</div><div class="info"><b>'+esc(u.type)+'</b><small>'+esc(u.tgl)+(u.kel?' · '+esc(u.kel):'')+(d?'':' · Belum')+'</small>'+(d?'<div class="im">'+esc(u.imei)+'</div>':'')+'</div>';
+    el.innerHTML='<div class="dot">'+(d?'✓':'○')+'</div><div class="info"><b>'+esc(u.type)+'</b><small>'+esc(u.tgl)+(u.kel?' · '+esc(u.kel):'')+(d?' · DI KIRIM':' · Belum')+'</small>'+(d?'<div class="im">'+esc(u.imei)+'</div>':'')+'</div>';
     var b=document.createElement('button');
     if(active===u.baris){b.className='sb stop';b.textContent='Batal'}
     else if(d){b.className='sb ghost';b.textContent='Ganti'}
@@ -185,7 +185,7 @@ function render(){
 }
 function pilih(u){
   if(active===u.baris){active=null;stopCam();render();return}
-  if(isDone(u)&&!confirm('Unit ini sudah terscan:\n'+u.imei+'\n\nGanti dengan hasil scan baru?'))return;
+  if(isDone(u)&&!confirm('Unit ini sudah terscan:\n'+u.imei+'\n\nGanti IMEI dengan hasil scan baru? (Status & tgl kirim tidak berubah)'))return;
   active=u.baris;u._timpa=isDone(u);lastRaw='';lastCnt=0;
   $('camFor').textContent=u.type;
   render();startCam();
@@ -203,7 +203,7 @@ function simpan(imei,dari){
       beep(true);u.imei=r.imei;u._timpa=false;
       hist.unshift(u.type+' → '+r.imei+(r.warn?' ⚠':''));hist=hist.slice(0,8);
       $('hist').innerHTML=hist.map(function(h){return '<div>'+esc(h)+'</div>'}).join('');
-      msg((r.warn?'⚠ ':'✓ ')+u.type+': '+r.imei+(r.warn?' — cek digit tidak lolos, periksa ulang':''),r.warn?'warn':'ok');
+      msg((r.warn?'⚠ ':'✓ ')+u.type+': '+r.imei+(r.warn?' — cek digit tidak lolos, periksa ulang':' · status & tgl kirim terisi'),r.warn?'warn':'ok');
       active=null;
       var c=cur(),nx=null;
       if($('chkAuto').checked&&c){for(var i=0;i<c.units.length;i++)if(!isDone(c.units[i])){nx=c.units[i];break}}
