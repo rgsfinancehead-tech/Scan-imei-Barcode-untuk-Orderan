@@ -2,177 +2,327 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scan IMEI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b2a5b">
+<title>Rio Gadget Store - Scan IMEI</title>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f4f6f8; }
-  h1 { font-size: 18px; margin: 0 0 8px; }
-  select, input, button { font-size: 16px; padding: 10px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
-  button { background: #1f4e78; color: #fff; border: 0; border-radius: 6px; }
-  button.abu { background: #777; }
-  #wrapKamera { position: relative; display: none; margin-bottom: 8px; }
-  #kamera { width: 100%; background: #000; border-radius: 6px; display: block; }
-  #garis { position: absolute; left: 5%; right: 5%; top: 50%; height: 2px; background: rgba(255,0,0,.7); }
-  #kontrol { display: none; gap: 8px; margin-bottom: 8px; }
-  #kontrol button, #kontrol input { margin: 0; }
-  #info, #status { font-size: 13px; color: #444; margin-bottom: 8px; }
-  .hasil { padding: 8px; margin: 4px 0; border-radius: 6px; font-size: 14px; }
-  .ok { background: #e2f0d9; } .warn { background: #fff2cc; } .gagal { background: #f4cccc; }
-  #setelan { display: none; background: #fff; padding: 10px; border-radius: 6px; margin-bottom: 8px; }
-  label { font-size: 13px; color: #555; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3fb;color:#14213d;padding-bottom:40px}
+header{background:linear-gradient(135deg,#0b2a5b,#1757c4);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(11,42,91,.35)}
+.logo{width:38px;height:38px;border-radius:10px;background:#ff8a1f;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.brand{flex:1;line-height:1.15}
+.brand b{display:block;font-size:16px;letter-spacing:1.2px}
+.brand small{font-size:11px;opacity:.8}
+.ib{background:rgba(255,255,255,.16);border:0;color:#fff;width:36px;height:36px;border-radius:10px;font-size:17px}
+main{padding:10px 12px;max-width:560px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 4px rgba(20,33,61,.08);margin-bottom:10px}
+select{width:100%;padding:10px;border-radius:10px;border:1.5px solid #c9d6ee;font-size:15px;background:#fff;color:#14213d}
+.prog{margin-top:8px;font-size:13px;color:#475b86;display:flex;justify-content:space-between}
+.bar{height:7px;background:#dde7f8;border-radius:5px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#1757c4,#2ec27e);width:0;transition:width .3s}
+#cam{display:none;position:sticky;top:60px;z-index:15;background:#0b2a5b;border-radius:14px;padding:8px;margin-bottom:10px;box-shadow:0 4px 14px rgba(11,42,91,.35)}
+#cam.on{display:block}
+.camtop{display:flex;align-items:center;gap:6px;color:#fff;font-size:13px;margin-bottom:6px}
+.camtop .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camtop b{color:#ffb35c}
+.vw{position:relative;height:130px;border-radius:10px;overflow:hidden;background:#000}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.guide{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff3b30;box-shadow:0 0 8px #ff3b30;transform:translateY(-50%);opacity:.85}
+.frame{position:absolute;inset:14px 6%;border:2px solid rgba(255,255,255,.55);border-radius:8px;pointer-events:none}
+.tools{display:flex;gap:6px;margin-top:6px}
+.tools button{flex:1;padding:7px 0;border-radius:8px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:13px}
+.tools button.act{background:#ff8a1f}
+#flash{position:absolute;inset:0;background:#2ec27e;opacity:0;pointer-events:none;transition:opacity .4s}
+#flash.go{opacity:.55;transition:none}
+#msg{border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;display:none}
+#msg.ok{display:block;background:#e3f8ee;color:#136b43}
+#msg.warn{display:block;background:#fff4de;color:#8a5a00}
+#msg.err{display:block;background:#fde8e8;color:#a02020}
+.sec{font-size:12px;font-weight:700;color:#475b86;margin:12px 2px 6px;letter-spacing:.6px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.sec button{background:none;border:0;color:#1757c4;font-size:12px;font-weight:600}
+.u{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:9px 10px;margin-bottom:7px;border:2px solid transparent;box-shadow:0 1px 3px rgba(20,33,61,.07)}
+.u.active{border-color:#ff8a1f;background:#fff8ef}
+.dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.u.pend .dot{background:#e6ecf7;color:#8a9bbd}
+.u.done .dot{background:#2ec27e;color:#fff}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{font-size:12px;color:#5b6d92}
+.info .im{font-family:ui-monospace,Menlo,monospace;color:#136b43;font-size:13px;letter-spacing:.5px}
+.sb{border:0;border-radius:9px;padding:9px 14px;font-weight:700;font-size:13px;background:#1757c4;color:#fff}
+.sb.stop{background:#ff8a1f}
+.sb.ghost{background:#e6ecf7;color:#1757c4}
+#doneList{display:none}
+#doneList.show{display:block}
+.manual{display:flex;gap:6px;margin-top:6px}
+.manual input{flex:1;padding:9px;border-radius:9px;border:1.5px solid #c9d6ee;font-size:14px;font-family:ui-monospace,monospace}
+.empty{text-align:center;color:#6b7da3;padding:18px;font-size:14px}
+.hist{font-size:12px;color:#5b6d92}
+.hist div{padding:3px 0;border-bottom:1px dashed #dde7f8}
+dialog{border:0;border-radius:16px;padding:16px;width:92%;max-width:420px}
+dialog::backdrop{background:rgba(11,42,91,.55)}
+dialog h3{margin:0 0 10px;color:#0b2a5b}
+dialog label{display:block;font-size:12px;font-weight:600;color:#475b86;margin:8px 0 3px}
+dialog input[type=text],dialog input[type=password],dialog input[type=url]{width:100%;padding:10px;border-radius:9px;border:1.5px solid #c9d6ee;font-size:14px}
+.row{display:flex;gap:8px;margin-top:14px}
+.row button{flex:1;padding:11px;border-radius:10px;border:0;font-weight:700;font-size:14px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#475b86;margin-top:2px}
 </style>
 </head>
 <body>
-<h1>Scan IMEI ke LIST ORDERAN</h1>
+<header>
+  <div class="logo">RGS</div>
+  <div class="brand"><b>RIO GADGET STORE</b><small>Scan IMEI · LIST ORDERAN</small></div>
+  <button class="ib" id="bReload" title="Muat ulang">⟳</button>
+  <button class="ib" id="bSet" title="Pengaturan">⚙</button>
+</header>
+<main>
+  <div class="card">
+    <select id="selCust"></select>
+    <div class="prog"><span id="progTxt">-</span><label class="chk"><input type="checkbox" id="chkAuto" checked> Lanjut otomatis</label></div>
+    <div class="bar"><i id="progBar"></i></div>
+  </div>
 
-<div id="setelan">
-  <label>URL Aplikasi Web (berakhiran /exec)</label>
-  <input id="url" placeholder="https://script.google.com/macros/s/.../exec">
-  <label>PIN</label>
-  <input id="pin" type="password" autocomplete="off">
-  <label>Nama Anda (untuk catatan)</label>
-  <input id="operator" autocomplete="off">
-  <button onclick="simpanSetelan()">Simpan</button>
-</div>
-<button class="abu" id="btnSetelan" onclick="bukaSetelan()">Pengaturan</button>
+  <div id="cam">
+    <div class="camtop"><span class="t">Scan untuk: <b id="camFor">-</b></span></div>
+    <div class="vw"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="guide"></div><div id="flash"></div></div>
+    <div class="tools">
+      <button data-z="1" class="act">1×</button><button data-z="2">2×</button><button data-z="3">3×</button>
+      <button id="bTorch">🔦</button><button id="bClose">✕ Tutup</button>
+    </div>
+  </div>
 
-<select id="cust"><option value="">Memuat customer...</option></select>
-<div id="info"></div>
-<button id="btnKamera" onclick="mulaiKamera()">Buka Kamera</button>
-<div id="wrapKamera"><video id="kamera" playsinline muted></video><div id="garis"></div></div>
-<div id="kontrol">
-  <button class="abu" id="btnSenter" onclick="senter()" style="display:none">Senter</button>
-  <input type="range" id="zoom" style="display:none" oninput="aturZoom(this.value)">
-</div>
-<div id="status"></div>
-<input id="manual" inputmode="numeric" placeholder="Atau ketik / scan IMEI 15 angka lalu Enter" autocomplete="off">
-<button class="abu" onclick="muatDaftar()">Muat Ulang Daftar</button>
-<div id="hasil"></div>
+  <div id="msg"></div>
+
+  <div class="sec"><span>Belum terscan</span></div>
+  <div id="pendList"></div>
+
+  <div class="sec"><span>Sudah terscan <span id="doneCnt"></span></span><button id="bToggle">Tampilkan</button></div>
+  <div id="doneList"></div>
+
+  <div class="sec"><span>Input manual / scanner alat</span></div>
+  <div class="card" style="margin-bottom:0">
+    <div class="hist" style="margin-bottom:2px">Pilih unit lewat tombol Scan, lalu ketik / tempel 15 angka IMEI.</div>
+    <div class="manual"><input id="inpMan" inputmode="numeric" maxlength="20" placeholder="IMEI 15 angka"><button class="sb" id="bMan">Simpan</button></div>
+  </div>
+
+  <div class="sec"><span>Riwayat sesi ini</span></div>
+  <div class="card hist" id="hist"><div>Belum ada.</div></div>
+</main>
+
+<dialog id="dlgSet">
+  <h3>Pengaturan</h3>
+  <label>URL Web App (berakhiran /exec)</label><input type="url" id="sUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>PIN</label><input type="password" id="sPin">
+  <label>Nama operator</label><input type="text" id="sOp" placeholder="mis. Rio">
+  <div class="row"><button style="background:#e6ecf7;color:#1757c4" id="sBatal">Batal</button><button style="background:#1757c4;color:#fff" id="sSimpan">Simpan</button></div>
+</dialog>
 
 <script>
-var sibuk = false, terakhir = '', waktuTerakhir = 0, stream = null, track = null, detektor = null, senterNyala = false;
-var set = { url: localStorage.getItem('scUrl') || '', pin: localStorage.getItem('scPin') || '', operator: localStorage.getItem('scOp') || '' };
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cfg={url:'',pin:'',op:''};
+try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem('rgs_cfg')||'{}'))}catch(e){}
+var data=[],curCust=null,active=null,busy=false;
+var stream=null,track=null,detector=null,loopT=null,pass=0,lastRaw='',lastCnt=0,cool={},zoomV=1,torchOn=false;
+var hist=[];
 
-function bukaSetelan() {
-  document.getElementById('url').value = set.url;
-  document.getElementById('pin').value = set.pin;
-  document.getElementById('operator').value = set.operator;
-  document.getElementById('setelan').style.display = 'block';
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML}
+function msg(t,k){var m=$('msg');m.className=k||'ok';m.textContent=t;if(k==='ok'){setTimeout(function(){if(m.textContent===t)m.className=''},4000)}}
+function beep(ok){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?1100:300;g.gain.value=.15;o.start();o.stop(c.currentTime+(ok?.12:.3))}catch(e){}if(navigator.vibrate)navigator.vibrate(ok?60:[80,60,80])}
+function api(body){
+  body.pin=cfg.pin;
+  return fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()});
 }
-function simpanSetelan() {
-  set.url = document.getElementById('url').value.trim();
-  set.pin = document.getElementById('pin').value.trim();
-  set.operator = document.getElementById('operator').value.trim();
-  localStorage.setItem('scUrl', set.url); localStorage.setItem('scPin', set.pin); localStorage.setItem('scOp', set.operator);
-  document.getElementById('setelan').style.display = 'none';
-  muatDaftar();
-}
+function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
-// Content-Type text/plain agar tidak memicu preflight CORS di Apps Script
-function api(isi) {
-  isi.pin = set.pin; isi.operator = set.operator;
-  return fetch(set.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi) })
-    .then(function (r) { return r.json(); })
-    .catch(function (e) { return { ok: false, msg: 'Tidak tersambung: ' + e.message }; });
-}
-
-function muatDaftar() {
-  if (!set.url || !set.pin) { bukaSetelan(); return; }
-  api({ aksi: 'daftar' }).then(function (r) {
-    if (!r.ok) { catat(r.msg, 'gagal'); return; }
-    var s = document.getElementById('cust'), pilih = s.value;
-    s.innerHTML = '<option value="">-- pilih customer --</option>';
-    r.data.forEach(function (x) {
-      var o = document.createElement('option');
-      o.value = x.cust; o.textContent = x.cust + ' (sisa ' + x.sisa + ' unit)';
-      o.setAttribute('data-tipe', x.tipe.join(', '));
-      s.appendChild(o);
+/* ---------- data ---------- */
+function muat(keep){
+  if(!cfg.url||!cfg.pin){$('dlgSet').showModal();return}
+  msg('Memuat daftar…','warn');
+  api({aksi:'daftar'}).then(function(r){
+    if(!r.ok){msg(r.msg,'err');return}
+    data=r.data;
+    var sel=$('selCust'),prev=keep||curCust;
+    sel.innerHTML='';
+    if(!data.length){sel.innerHTML='<option>(tidak ada order)</option>';curCust=null;render();msg('Tidak ada order dalam '+'14 hari terakhir.','warn');return}
+    data.forEach(function(c,i){
+      var d=c.units.filter(function(u){return u.imei.length===15}).length;
+      var o=document.createElement('option');o.value=c.cust;
+      o.textContent=(d===c.units.length?'✓ ':'')+c.cust+'  ('+d+'/'+c.units.length+')';
+      sel.appendChild(o);
     });
-    s.value = pilih; tampilInfo();
+    var ok=data.some(function(c){return c.cust===prev});
+    curCust=ok?prev:data[0].cust;sel.value=curCust;
+    $('msg').className='';render();
+  }).catch(function(e){msg('Gagal terhubung: '+e.message,'err')});
+}
+function cur(){for(var i=0;i<data.length;i++)if(data[i].cust===curCust)return data[i];return null}
+function isDone(u){return u.imei&&u.imei.length===15}
+
+function render(){
+  var c=cur(),pl=$('pendList'),dl=$('doneList');pl.innerHTML='';dl.innerHTML='';
+  if(!c){$('progTxt').textContent='-';$('progBar').style.width='0';$('doneCnt').textContent='';return}
+  var done=c.units.filter(isDone).length,tot=c.units.length;
+  $('progTxt').textContent=done+' dari '+tot+' unit terscan';
+  $('progBar').style.width=(tot?done/tot*100:0)+'%';
+  $('doneCnt').textContent='('+done+')';
+  var np=0;
+  c.units.forEach(function(u){
+    var d=isDone(u),el=document.createElement('div');
+    el.className='u '+(d?'done':'pend')+(active===u.baris?' active':'');
+    el.innerHTML='<div class="dot">'+(d?'✓':'○')+'</div><div class="info"><b>'+esc(u.type)+'</b><small>'+esc(u.tgl)+(u.kel?' · '+esc(u.kel):'')+(d?'':' · Belum')+'</small>'+(d?'<div class="im">'+esc(u.imei)+'</div>':'')+'</div>';
+    var b=document.createElement('button');
+    if(active===u.baris){b.className='sb stop';b.textContent='Batal'}
+    else if(d){b.className='sb ghost';b.textContent='Ganti'}
+    else{b.className='sb';b.textContent='Scan'}
+    b.onclick=function(){pilih(u)};
+    el.appendChild(b);
+    if(d)dl.appendChild(el);else{pl.appendChild(el);np++}
   });
+  if(!np)pl.innerHTML='<div class="empty">🎉 Semua unit customer ini sudah terscan.</div>';
+  if(!done)dl.innerHTML='<div class="empty">Belum ada.</div>';
 }
-
-function tampilInfo() {
-  var s = document.getElementById('cust'), o = s.options[s.selectedIndex];
-  document.getElementById('info').textContent = o && o.getAttribute('data-tipe') ? 'Belum ada IMEI: ' + o.getAttribute('data-tipe') : '';
+function pilih(u){
+  if(active===u.baris){active=null;stopCam();render();return}
+  if(isDone(u)&&!confirm('Unit ini sudah terscan:\n'+u.imei+'\n\nGanti dengan hasil scan baru?'))return;
+  active=u.baris;u._timpa=isDone(u);lastRaw='';lastCnt=0;
+  $('camFor').textContent=u.type;
+  render();startCam();
 }
-document.getElementById('cust').addEventListener('change', tampilInfo);
+function aktifUnit(){var c=cur();if(!c)return null;for(var i=0;i<c.units.length;i++)if(c.units[i].baris===active)return c.units[i];return null}
 
-function bunyi(ok) {
-  try {
-    var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator();
-    o.frequency.value = ok ? 880 : 220; o.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? 0.12 : 0.5));
-  } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate(ok ? 80 : [200, 100, 200]);
-}
-function catat(teks, kelas) {
-  var d = document.createElement('div');
-  d.className = 'hasil ' + kelas; d.textContent = teks;
-  var h = document.getElementById('hasil'); h.insertBefore(d, h.firstChild);
-}
-
-function kirim(imei) {
-  var cust = document.getElementById('cust').value;
-  if (!cust) { catat('Pilih customer dulu.', 'gagal'); bunyi(false); return; }
-  if (sibuk) return;
-  sibuk = true;
-  api({ aksi: 'proses', cust: cust, imei: imei }).then(function (r) {
-    sibuk = false;
-    catat(imei + ': ' + r.msg, r.ok ? (r.warn ? 'warn' : 'ok') : 'gagal');
-    bunyi(r.ok);
-    if (r.ok) muatDaftar();
-  });
-}
-
-document.getElementById('manual').addEventListener('keydown', function (e) {
-  if (e.key !== 'Enter') return;
-  var v = this.value.trim(); this.value = '';
-  if (v) kirim(v);
-});
-
-async function mulaiKamera() {
-  if (!('BarcodeDetector' in window)) { catat('Browser belum mendukung baca barcode. Pakai Chrome terbaru di Android, atau ketik/scan manual.', 'gagal'); return; }
-  try {
-    detektor = new BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'itf', 'codabar'] });
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    track = stream.getVideoTracks()[0];
-    var cap = track.getCapabilities ? track.getCapabilities() : {};
-    try { if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
-    if (cap.zoom) { var z = document.getElementById('zoom'); z.min = cap.zoom.min; z.max = cap.zoom.max; z.step = cap.zoom.step || 0.1; z.value = cap.zoom.min; z.style.display = 'block'; }
-    if (cap.torch) document.getElementById('btnSenter').style.display = 'block';
-    document.getElementById('kontrol').style.display = 'grid';
-    var v = document.getElementById('kamera');
-    v.srcObject = stream; document.getElementById('wrapKamera').style.display = 'block'; await v.play();
-    document.getElementById('btnKamera').style.display = 'none';
-    document.getElementById('status').textContent = 'Arahkan barcode IMEI ke garis merah, jarak sekitar 10-20 cm. Pakai zoom bila kecil.';
-    setInterval(baca, 150);
-  } catch (e) {
-    catat('Kamera tidak bisa dibuka (' + e.name + '). Cek izin kamera di Chrome, atau pakai kolom ketik/scan manual.', 'gagal');
-  }
-}
-function atur(c) { if (track) track.applyConstraints({ advanced: [c] }).catch(function () {}); }
-function aturZoom(v) { atur({ zoom: Number(v) }); }
-function senter() { senterNyala = !senterNyala; atur({ torch: senterNyala }); }
-
-async function baca() {
-  var v = document.getElementById('kamera');
-  if (!detektor || v.readyState < 2 || sibuk) return;
-  try {
-    var kode = await detektor.detect(v);
-    for (var i = 0; i < kode.length; i++) {
-      var angka = String(kode[i].rawValue).replace(/\D/g, '');
-      if (angka.length !== 15) continue;
-      var kini = Date.now();
-      if (angka === terakhir && kini - waktuTerakhir < 4000) return;
-      terakhir = angka; waktuTerakhir = kini;
-      kirim(angka);
-      return;
+/* ---------- simpan ---------- */
+function simpan(imei,dari){
+  var u=aktifUnit();if(!u||busy)return;
+  busy=true;
+  api({aksi:'simpan',baris:u.baris,cust:u.cust,type:u.type,imei:imei,timpa:!!u._timpa,operator:cfg.op}).then(function(r){
+    busy=false;
+    if(r.ok){
+      $('flash').className='go';setTimeout(function(){$('flash').className=''},80);
+      beep(true);u.imei=r.imei;u._timpa=false;
+      hist.unshift(u.type+' → '+r.imei+(r.warn?' ⚠':''));hist=hist.slice(0,8);
+      $('hist').innerHTML=hist.map(function(h){return '<div>'+esc(h)+'</div>'}).join('');
+      msg((r.warn?'⚠ ':'✓ ')+u.type+': '+r.imei+(r.warn?' — cek digit tidak lolos, periksa ulang':''),r.warn?'warn':'ok');
+      active=null;
+      var c=cur(),nx=null;
+      if($('chkAuto').checked&&c){for(var i=0;i<c.units.length;i++)if(!isDone(c.units[i])){nx=c.units[i];break}}
+      if(nx){active=nx.baris;nx._timpa=false;$('camFor').textContent=nx.type}
+      else stopCam();
+      // perbarui dropdown hitungan
+      var sel=$('selCust'),idx=sel.selectedIndex;
+      if(c&&idx>=0){var d=c.units.filter(isDone).length;sel.options[idx].textContent=(d===c.units.length?'✓ ':'')+c.cust+'  ('+d+'/'+c.units.length+')'}
+      render();
+    }else{
+      beep(false);
+      if(r.sudah){u.imei=r.imei;active=null;stopCam();render();msg(r.msg,'warn')}
+      else{msg(r.msg,'err');if(r.muat){active=null;stopCam();muat(curCust)}}
+      cool[imei]=Date.now()+6000;
     }
-  } catch (e) {}
+  }).catch(function(e){busy=false;msg('Gagal simpan: '+e.message,'err')});
 }
 
-muatDaftar();
+/* ---------- kamera ---------- */
+function startCam(){
+  $('cam').className='on';
+  if(stream){startLoop();return}
+  if(!('BarcodeDetector' in window)){msg('Browser tidak mendukung scan kamera. Pakai Chrome Android, atau ketik IMEI manual.','warn');return}
+  detector=new BarcodeDetector({formats:['code_128','code_39','code_93','itf','ean_13','ean_8','upc_a','codabar']});
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false}).then(function(s){
+    stream=s;track=s.getVideoTracks()[0];
+    var v=$('vid');v.srcObject=s;v.play();
+    try{var cap=track.getCapabilities?track.getCapabilities():{};
+      var adv=[];if(cap.focusMode&&cap.focusMode.indexOf('continuous')>=0)adv.push({focusMode:'continuous'});
+      if(adv.length)track.applyConstraints({advanced:adv}).catch(function(){});
+    }catch(e){}
+    zoomV=1;setZoom(1);
+    startLoop();
+  }).catch(function(e){msg('Kamera gagal: '+e.name+'. Izinkan kamera di pengaturan situs Chrome.','err');$('cam').className=''});
+}
+function stopCam(){
+  clearTimeout(loopT);loopT=null;
+  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null;track=null}
+  $('vid').srcObject=null;torchOn=false;$('bTorch').className='';
+  $('cam').className='';
+}
+function setZoom(z){
+  zoomV=z;
+  [].forEach.call(document.querySelectorAll('.tools [data-z]'),function(b){b.className=(+b.dataset.z===z)?'act':''});
+  if(!track)return;
+  try{var cap=track.getCapabilities();if(cap.zoom){var v=Math.min(cap.zoom.max,Math.max(cap.zoom.min,z));track.applyConstraints({advanced:[{zoom:v}]}).catch(function(){})}}catch(e){}
+}
+function startLoop(){clearTimeout(loopT);loopT=setTimeout(tick,200)}
+
+var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+function tick(){
+  if(!stream||active==null){return}
+  var v=$('vid');
+  if(v.readyState<2||busy){loopT=setTimeout(tick,120);return}
+  var vw=v.videoWidth,vh=v.videoHeight,src=v,p=pass%3;pass++;
+  try{
+    if(p<2){
+      // potong sesuai pita yang terlihat di layar
+      var box=v.getBoundingClientRect(),ar=box.width/box.height,cw=vw,ch=Math.round(vw/ar);
+      if(ch>vh){ch=vh;cw=Math.round(vh*ar)}
+      var sx=Math.round((vw-cw)/2),sy=Math.round((vh-ch)/2);
+      var sc=Math.min(1,1600/cw);
+      cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);
+      cx.filter=p===1?'grayscale(1) contrast(1.7) brightness(1.05)':'none';
+      cx.drawImage(v,sx,sy,cw,ch,0,0,cv.width,cv.height);
+      cx.filter='none';src=cv;
+    }
+    detector.detect(src).then(olah).catch(function(){}).then(function(){loopT=setTimeout(tick,100)});
+  }catch(e){loopT=setTimeout(tick,200)}
+}
+function ambilImei(raw){
+  var d=String(raw).replace(/\D/g,'');
+  if(d.length===15)return d;
+  if(d.length>15){for(var i=0;i+15<=d.length;i++){var s=d.substr(i,15);if(luhn(s))return s}}
+  return null;
+}
+function olah(res){
+  if(!res||!res.length||active==null)return;
+  var pakai={};
+  var c=cur();if(c)data.forEach(function(k){k.units.forEach(function(u){if(isDone(u))pakai[u.imei]=1})});
+  var list=[];
+  res.forEach(function(b){var im=ambilImei(b.rawValue);if(im){var y=b.boundingBox?b.boundingBox.y:0;list.push({im:im,y:y})}});
+  if(!list.length)return;
+  list.sort(function(a,b){return a.y-b.y});
+  var pick=null;
+  for(var i=0;i<list.length;i++){var k=list[i].im;if(!pakai[k]&&!(cool[k]&&cool[k]>Date.now())){pick=k;break}}
+  if(!pick)return;
+  if(luhn(pick)){lastRaw='';lastCnt=0;cool[pick]=Date.now()+4000;simpan(pick,'cam');return}
+  if(pick===lastRaw)lastCnt++;else{lastRaw=pick;lastCnt=1}
+  if(lastCnt>=3){lastRaw='';lastCnt=0;cool[pick]=Date.now()+4000;simpan(pick,'cam')}
+}
+
+/* ---------- event ---------- */
+$('selCust').onchange=function(){curCust=this.value;active=null;stopCam();render()};
+$('bReload').onclick=function(){active=null;stopCam();muat(curCust)};
+$('bClose').onclick=function(){active=null;stopCam();render()};
+$('bTorch').onclick=function(){
+  if(!track)return;torchOn=!torchOn;
+  track.applyConstraints({advanced:[{torch:torchOn}]}).then(function(){$('bTorch').className=torchOn?'act':''}).catch(function(){torchOn=false;msg('Senter tidak didukung di perangkat ini.','warn')});
+};
+[].forEach.call(document.querySelectorAll('.tools [data-z]'),function(b){b.onclick=function(){setZoom(+b.dataset.z)}});
+$('bToggle').onclick=function(){var d=$('doneList');d.classList.toggle('show');this.textContent=d.classList.contains('show')?'Sembunyikan':'Tampilkan'};
+$('bMan').onclick=function(){
+  var u=aktifUnit();if(!u){msg('Tekan tombol Scan pada unit dulu.','warn');return}
+  var im=$('inpMan').value.replace(/\D/g,'');
+  if(im.length!==15){msg('IMEI harus 15 angka.','err');return}
+  $('inpMan').value='';simpan(im,'man');
+};
+$('inpMan').onkeydown=function(e){if(e.key==='Enter')$('bMan').click()};
+$('bSet').onclick=function(){$('sUrl').value=cfg.url;$('sPin').value=cfg.pin;$('sOp').value=cfg.op;$('dlgSet').showModal()};
+$('sBatal').onclick=function(){$('dlgSet').close()};
+$('sSimpan').onclick=function(){
+  cfg={url:$('sUrl').value.trim(),pin:$('sPin').value.trim(),op:$('sOp').value.trim()};
+  try{localStorage.setItem('rgs_cfg',JSON.stringify(cfg))}catch(e){}
+  $('dlgSet').close();muat();
+};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&stream){active=null;stopCam();render()}});
+muat();
+})();
 </script>
 </body>
 </html>
