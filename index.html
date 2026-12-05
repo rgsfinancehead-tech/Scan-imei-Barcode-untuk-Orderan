@@ -16,7 +16,18 @@ header{background:linear-gradient(135deg,#0b2a5b,#1757c4);color:#fff;padding:10p
 .ib{background:rgba(255,255,255,.16);border:0;color:#fff;width:36px;height:36px;border-radius:10px;font-size:17px}
 main{padding:10px 12px;max-width:560px;margin:0 auto}
 .card{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 4px rgba(20,33,61,.08);margin-bottom:10px}
-select{width:100%;padding:10px;border-radius:10px;border:1.5px solid #c9d6ee;font-size:15px;background:#fff;color:#14213d}
+.cbtn{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1.5px solid #c9d6ee;background:#fff;font-size:15px;color:#14213d;text-align:left}
+.cbtn .cn{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbtn .cc{font-size:12px;background:#ff8a1f;color:#fff;border-radius:10px;padding:2px 8px}
+#custPick{display:none;margin-top:8px}
+#custPick.show{display:block}
+#custQ{width:100%;padding:9px;border-radius:9px;border:1.5px solid #c9d6ee;font-size:14px}
+#custList{max-height:190px;overflow:auto;margin-top:6px;border-radius:9px;border:1px solid #dde7f8}
+.ci{display:flex;justify-content:space-between;padding:9px 10px;font-size:14px;border-bottom:1px solid #eef3fb}
+.ci.sel{background:#fff8ef;font-weight:700}
+.ci.fin{color:#136b43}
+.ci small{color:#6b7da3}
+#lamaNote{font-size:12px;color:#8a5a00;padding:0 4px 4px}
 .prog{margin-top:8px;font-size:13px;color:#475b86;display:flex;justify-content:space-between}
 .bar{height:7px;background:#dde7f8;border-radius:5px;overflow:hidden;margin-top:5px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#1757c4,#2ec27e);width:0;transition:width .3s}
@@ -78,7 +89,8 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 </header>
 <main>
   <div class="card">
-    <select id="selCust"></select>
+    <button class="cbtn" id="custBtn"><span class="cn" id="custName">-</span><span class="cc" id="custCnt"></span><span>▾</span></button>
+    <div id="custPick"><input id="custQ" type="search" placeholder="Cari customer…" autocomplete="off"><div id="custList"></div></div>
     <div class="prog"><span id="progTxt">-</span><label class="chk"><input type="checkbox" id="chkAuto" checked> Lanjut otomatis</label></div>
     <div class="bar"><i id="progBar"></i></div>
   </div>
@@ -94,6 +106,7 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 
   <div id="msg"></div>
 
+  <div id="lamaNote"></div>
   <div class="sec"><span>Belum terscan</span></div>
   <div id="pendList"></div>
 
@@ -137,25 +150,40 @@ function api(body){
 function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
 /* ---------- data ---------- */
-function muat(keep){
+var lama=0,VER='v6',lastLoad='',tmr=null;
+function belum(c){return c.units.filter(function(u){return !isDone(u)}).length}
+function renderCust(){
+  var q=($('custQ').value||'').trim().toLowerCase(),L=$('custList');L.innerHTML='';
+  var c=cur();
+  $('custName').textContent=c?c.cust:'(tidak ada unit)';
+  $('custCnt').textContent=c?(belum(c)?belum(c)+' belum':'✓ selesai'):'';
+  var n=0;
+  data.forEach(function(k){
+    if(q&&k.cust.toLowerCase().indexOf(q)<0)return;
+    n++;var b=belum(k),el=document.createElement('div');
+    el.className='ci'+(k.cust===curCust?' sel':'')+(b===0?' fin':'');
+    el.innerHTML='<span>'+esc(k.cust)+'</span><small>'+(b?b+' belum':'✓')+'</small>';
+    el.onclick=function(){curCust=k.cust;active=null;stopCam();$('custPick').className='';$('custQ').value='';renderCust();render()};
+    L.appendChild(el);
+  });
+  if(!n)L.innerHTML='<div class="empty">Tidak ada.</div>';
+}
+function muat(keep,diam){
   if(!cfg.url||!cfg.pin){$('dlgSet').showModal();return}
-  msg('Memuat daftar…','warn');
+  if(!diam)msg('Memuat daftar…','warn');
   api({aksi:'daftar'}).then(function(r){
     if(!r.ok){msg(r.msg,'err');return}
-    data=r.data;
-    var sel=$('selCust'),prev=keep||curCust;
-    sel.innerHTML='';
-    if(!data.length){sel.innerHTML='<option>(tidak ada order)</option>';curCust=null;render();msg('Tidak ada unit yang perlu di-scan.','warn');return}
-    data.forEach(function(c,i){
-      var d=c.units.filter(function(u){return u.imei.length===15}).length;
-      var o=document.createElement('option');o.value=c.cust;
-      o.textContent=(d===c.units.length?'✓ ':'')+c.cust+'  ('+d+'/'+c.units.length+')';
-      sel.appendChild(o);
-    });
+    if(!r.data||!r.data.cust){msg('Script belum diperbarui (versi lama). Deploy → Kelola deployment → Versi baru.','err');return}
+    data=r.data.cust;lama=r.data.lama||0;
+    var d0=new Date();lastLoad=('0'+d0.getHours()).slice(-2)+':'+('0'+d0.getMinutes()).slice(-2);
+    if(active!=null&&!aktifUnit()){active=null;stopCam()}
+    var prev=keep||curCust;
+    $('lamaNote').textContent='Diperbarui '+lastLoad+' · web '+VER+' · script '+(r.data.ver||'?')+(lama?(' · '+lama+' unit lama (>'+r.data.hari+' hari) disembunyikan'):'');
+    if(!data.length){curCust=null;renderCust();render();msg('Tidak ada unit yang perlu di-scan.','warn');return}
     var ok=data.some(function(c){return c.cust===prev});
-    curCust=ok?prev:data[0].cust;sel.value=curCust;
-    $('msg').className='';render();
-  }).catch(function(e){msg('Gagal terhubung: '+e.message,'err')});
+    curCust=ok?prev:data[0].cust;
+    $('msg').className='';renderCust();render();
+  }).catch(function(e){if(diam){$('lamaNote').textContent='Gagal memperbarui · terakhir '+lastLoad}else msg('Gagal terhubung: '+e.message,'err')});
 }
 function cur(){for(var i=0;i<data.length;i++)if(data[i].cust===curCust)return data[i];return null}
 function isDone(u){return u.imei&&u.imei.length===15}
@@ -209,9 +237,7 @@ function simpan(imei,dari){
       if($('chkAuto').checked&&c){for(var i=0;i<c.units.length;i++)if(!isDone(c.units[i])){nx=c.units[i];break}}
       if(nx){active=nx.baris;nx._timpa=false;$('camFor').textContent=nx.type}
       else stopCam();
-      // perbarui dropdown hitungan
-      var sel=$('selCust'),idx=sel.selectedIndex;
-      if(c&&idx>=0){var d=c.units.filter(isDone).length;sel.options[idx].textContent=(d===c.units.length?'✓ ':'')+c.cust+'  ('+d+'/'+c.units.length+')'}
+      renderCust();
       render();
     }else{
       beep(false);
@@ -297,7 +323,8 @@ function olah(res){
 }
 
 /* ---------- event ---------- */
-$('selCust').onchange=function(){curCust=this.value;active=null;stopCam();render()};
+$('custBtn').onclick=function(){var p=$('custPick');p.classList.toggle('show');if(p.classList.contains('show')){renderCust();$('custQ').focus()}};
+$('custQ').oninput=renderCust;
 $('bReload').onclick=function(){active=null;stopCam();muat(curCust)};
 $('bClose').onclick=function(){active=null;stopCam();render()};
 $('bTorch').onclick=function(){
@@ -320,7 +347,11 @@ $('sSimpan').onclick=function(){
   try{localStorage.setItem('rgs_cfg',JSON.stringify(cfg))}catch(e){}
   $('dlgSet').close();muat();
 };
-document.addEventListener('visibilitychange',function(){if(document.hidden&&stream){active=null;stopCam();render()}});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){if(stream){active=null;stopCam();render()}}
+  else muat(curCust,true);
+});
+setInterval(function(){if(!document.hidden&&!stream&&!busy&&cfg.url&&cfg.pin)muat(curCust,true)},30000);
 muat();
 })();
 </script>
