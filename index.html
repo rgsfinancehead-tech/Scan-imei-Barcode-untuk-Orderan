@@ -27,6 +27,8 @@ main{padding:10px 12px;max-width:560px;margin:0 auto}
 .ci.sel{background:#fff8ef;font-weight:700}
 .ci.fin{color:#136b43}
 .ci small{color:#6b7da3}
+select{padding:6px 8px;border-radius:8px;border:1.5px solid #c9d6ee;font-size:13px;background:#fff;color:#14213d}
+.flt{font-size:12px;color:#475b86;padding:0 4px 4px}
 #lamaNote{font-size:12px;color:#8a5a00;padding:0 4px 4px}
 .prog{margin-top:8px;font-size:13px;color:#475b86;display:flex;justify-content:space-between}
 .bar{height:7px;background:#dde7f8;border-radius:5px;overflow:hidden;margin-top:5px}
@@ -106,6 +108,7 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 
   <div id="msg"></div>
 
+  <div class="flt">Tampilkan order: <select id="fHari"><option value="0">Semua</option><option value="3">3 hari terakhir</option><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option><option value="30">30 hari terakhir</option></select></div>
   <div id="lamaNote"></div>
   <div class="sec"><span>Belum terscan</span></div>
   <div id="pendList"></div>
@@ -150,7 +153,7 @@ function api(body){
 function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
 /* ---------- data ---------- */
-var lama=0,VER='v6',lastLoad='',tmr=null;
+var lama=0,VER='v7',raw=[],lastLoad='',tmr=null;
 function belum(c){return c.units.filter(function(u){return !isDone(u)}).length}
 function renderCust(){
   var q=($('custQ').value||'').trim().toLowerCase(),L=$('custList');L.innerHTML='';
@@ -162,23 +165,30 @@ function renderCust(){
     if(q&&k.cust.toLowerCase().indexOf(q)<0)return;
     n++;var b=belum(k),el=document.createElement('div');
     el.className='ci'+(k.cust===curCust?' sel':'')+(b===0?' fin':'');
-    el.innerHTML='<span>'+esc(k.cust)+'</span><small>'+(b?b+' belum':'✓')+'</small>';
+    el.innerHTML='<span>'+esc(k.cust)+'</span><small>'+(b?b+' belum · sejak '+esc(sejak(k)):'✓')+'</small>';
     el.onclick=function(){curCust=k.cust;active=null;stopCam();$('custPick').className='';$('custQ').value='';renderCust();render()};
     L.appendChild(el);
   });
   if(!n)L.innerHTML='<div class="empty">Tidak ada.</div>';
 }
+function saring(src){
+  var n=+$('fHari').value;if(!n)return src;
+  var min=Date.now()-n*86400000,out=[];
+  src.forEach(function(c){var u=c.units.filter(function(x){return x.ts>=min});if(u.length)out.push({cust:c.cust,units:u})});
+  return out;
+}
+function sejak(c){var m=null,t='';c.units.forEach(function(u){if(!isDone(u)&&(m===null||u.ts<m)){m=u.ts;t=u.tgl}});return t}
 function muat(keep,diam){
   if(!cfg.url||!cfg.pin){$('dlgSet').showModal();return}
   if(!diam)msg('Memuat daftar…','warn');
   api({aksi:'daftar'}).then(function(r){
     if(!r.ok){msg(r.msg,'err');return}
     if(!r.data||!r.data.cust){msg('Script belum diperbarui (versi lama). Deploy → Kelola deployment → Versi baru.','err');return}
-    data=r.data.cust;lama=r.data.lama||0;
+    raw=r.data.cust;data=saring(raw);
     var d0=new Date();lastLoad=('0'+d0.getHours()).slice(-2)+':'+('0'+d0.getMinutes()).slice(-2);
     if(active!=null&&!aktifUnit()){active=null;stopCam()}
     var prev=keep||curCust;
-    $('lamaNote').textContent='Diperbarui '+lastLoad+' · web '+VER+' · script '+(r.data.ver||'?')+(lama?(' · '+lama+' unit lama (>'+r.data.hari+' hari) disembunyikan'):'');
+    $('lamaNote').textContent='Diperbarui '+lastLoad+' · web '+VER+' · script '+(r.data.ver||'?')+'';
     if(!data.length){curCust=null;renderCust();render();msg('Tidak ada unit yang perlu di-scan.','warn');return}
     var ok=data.some(function(c){return c.cust===prev});
     curCust=ok?prev:data[0].cust;
@@ -325,6 +335,13 @@ function olah(res){
 /* ---------- event ---------- */
 $('custBtn').onclick=function(){var p=$('custPick');p.classList.toggle('show');if(p.classList.contains('show')){renderCust();$('custQ').focus()}};
 $('custQ').oninput=renderCust;
+try{$('fHari').value=localStorage.getItem('rgs_hari')||'0'}catch(e){}
+$('fHari').onchange=function(){
+  try{localStorage.setItem('rgs_hari',this.value)}catch(e){}
+  active=null;stopCam();data=saring(raw);
+  if(!data.some(function(c){return c.cust===curCust}))curCust=data.length?data[0].cust:null;
+  renderCust();render();
+};
 $('bReload').onclick=function(){active=null;stopCam();muat(curCust)};
 $('bClose').onclick=function(){active=null;stopCam();render()};
 $('bTorch').onclick=function(){
