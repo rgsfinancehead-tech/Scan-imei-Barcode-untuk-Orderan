@@ -75,7 +75,7 @@ video{width:100%;height:100%;object-fit:cover;display:block}
 .manual input{flex:1;padding:9px;border-radius:9px;border:1.5px solid #c9d6ee;font-size:14px;font-family:ui-monospace,monospace}
 .empty{text-align:center;color:#6b7da3;padding:18px;font-size:14px}
 .hist{font-size:12px;color:#5b6d92}
-.hist div{padding:3px 0;border-bottom:1px dashed #dde7f8}
+.hist>div{padding:3px 0;border-bottom:1px dashed #dde7f8}
 dialog{border:0;border-radius:16px;padding:16px;width:92%;max-width:420px}
 dialog::backdrop{background:rgba(11,42,91,.55)}
 dialog h3{margin:0 0 10px;color:#0b2a5b}
@@ -103,6 +103,10 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 .grp{font-size:13px;font-weight:700;color:#0b2a5b;margin:10px 2px 5px;display:flex;justify-content:space-between}
 .sb.sm{padding:8px 10px;font-size:12px}
 .acts{display:flex;gap:5px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed #dde7f8}
+.hrow span{flex:1;min-width:0;word-break:break-all}
+.hrow.x span{text-decoration:line-through;opacity:.5}
+.sb.red{background:#fde8e8;color:#a02020}
 </style>
 </head>
 <body>
@@ -135,7 +139,7 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
   </div>
 
   <div id="editBar"><span id="editTxt"></span><button class="sb stop sm" id="bEditBatal">Batal</button></div>
-  <div id="last"><div class="info"><small>Scan terakhir</small><b id="lastT">-</b><div class="im" id="lastI"></div></div><button class="sb stop" id="bLast">✎ Edit</button></div>
+  <div id="last"><div class="info"><small>Scan terakhir</small><b id="lastT">-</b><div class="im" id="lastI"></div></div><div class="acts"><button class="sb stop" id="bLast">✎ Edit</button><button class="sb red" id="bLastDel">🗑</button></div></div>
 
   <div class="flt">Tampilkan order: <select id="fHari"><option value="0">Semua</option><option value="3">3 hari terakhir</option><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option><option value="30">30 hari terakhir</option></select></div>
   <div id="lamaNote"></div>
@@ -191,7 +195,7 @@ function api(body){
 function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
 /* ---------- data ---------- */
-var lama=0,VER='v8',raw=[],lastLoad='',tmr=null,edit=null,lastScan=null,rekapData=null,tabNow='scan';
+var lama=0,VER='v9',raw=[],lastLoad='',tmr=null,edit=null,lastScan=null,rekapData=null,tabNow='scan';
 function belum(c){return c.units.filter(function(u){return !isDone(u)}).length}
 function renderCust(){
   var q=($('custQ').value||'').trim().toLowerCase(),L=$('custList');L.innerHTML='';
@@ -254,6 +258,7 @@ function render(){
     else{b.className='sb';b.textContent='Scan'}
     b.onclick=function(){pilih(u)};
     el.appendChild(b);
+    if(d){var bd=document.createElement('button');bd.className='sb red';bd.textContent='🗑';bd.onclick=function(){hapusImei(u)};el.appendChild(bd)}
     if(d)dl.appendChild(el);else{pl.appendChild(el);np++}
   });
   if(!np)pl.innerHTML='<div class="empty">🎉 Semua unit customer ini sudah terscan.</div>';
@@ -277,8 +282,9 @@ function simpan(imei,dari){
     if(r.ok){
       $('flash').className='go';setTimeout(function(){$('flash').className=''},80);
       beep(true);u.imei=r.imei;u._timpa=false;
-      hist.unshift(u.type+' → '+r.imei+(r.warn?' ⚠':''));hist=hist.slice(0,8);
-      $('hist').innerHTML=hist.map(function(h){return '<div>'+esc(h)+'</div>'}).join('');
+      hist=hist.filter(function(x){return x.baris!==u.baris});
+      hist.unshift({baris:u.baris,cust:u.cust,type:u.type,imei:r.imei,warn:r.warn});hist=hist.slice(0,15);renderHist();
+      if(r.lengkap===false){msg('⚠ '+u.type+': '+r.msg,'warn')}else
       msg((r.warn?'⚠ ':'✓ ')+u.type+': '+r.imei+(r.warn?' — cek digit tidak lolos, periksa ulang':' · status & tgl kirim terisi'),r.warn?'warn':'ok');
       lastScan={baris:u.baris,cust:u.cust,type:u.type,imei:r.imei};tampilLast();
       var wasEdit=(u===edit);
@@ -380,6 +386,40 @@ function olah(res){
   if(lastCnt>=3){lastRaw='';lastCnt=0;cool[pick]=Date.now()+4000;simpan(pick,'cam')}
 }
 
+/* ---------- riwayat sesi & hapus IMEI ---------- */
+function renderHist(){
+  var H=$('hist');H.innerHTML='';
+  if(!hist.length){H.innerHTML='<div>Belum ada.</div>';return}
+  hist.forEach(function(x){
+    var el=document.createElement('div');el.className='hrow'+(x.hapus?' x':'');
+    el.innerHTML='<span>'+esc(x.type)+' ('+esc(x.cust)+')<br><b style="font-family:ui-monospace,monospace">'+esc(x.imei)+'</b>'+(x.warn?' ⚠':'')+(x.hapus?' · dihapus':'')+'</span>';
+    if(!x.hapus){
+      var a=document.createElement('div');a.className='acts';
+      var e=document.createElement('button');e.className='sb stop sm';e.textContent='✎';e.onclick=function(){mulaiEdit(x,'scan')};
+      var d=document.createElement('button');d.className='sb red sm';d.textContent='🗑 Hapus';d.onclick=function(){hapusImei(x)};
+      a.appendChild(e);a.appendChild(d);el.appendChild(a);
+    }
+    H.appendChild(el);
+  });
+}
+function hapusImei(it){
+  if(busy)return;
+  if(!confirm('Hapus IMEI ini?\n\n'+it.type+' ('+it.cust+')\nIMEI: '+it.imei+'\n\nIMEI di spreadsheet ikut dikosongkan, juga Status, Tgl Kirim, dan Status Unit. Unit kembali ke "Belum terscan" dan bisa discan dari awal.'))return;
+  busy=true;
+  api({aksi:'hapus',baris:it.baris,cust:it.cust,type:it.type,operator:cfg.op}).then(function(r){
+    busy=false;
+    if(!r.ok&&!r.muat){msg(r.msg,'err');return}
+    if(r.ok)msg('🗑 IMEI '+r.imei+' dihapus · '+it.type+(r.kembali?' kembali ke Belum terscan':' (status tidak diubah)'),'ok');else msg(r.msg,'warn');
+    if(lastScan&&lastScan.baris===it.baris){lastScan=null;tampilLast()}
+    hist.forEach(function(x){if(x.baris===it.baris)x.hapus=true});renderHist();
+    if(active===it.baris){active=null;edit=null;$('editBar').className='';stopCam()}
+    data.forEach(function(k){k.units.forEach(function(x){if(x.baris===it.baris)x.imei=''})});
+    renderCust();render();
+    muat(curCust,true);
+    if(tabNow==='rekap')loadRekap(true);
+  }).catch(function(e){busy=false;msg('Gagal hapus: '+e.message,'err')});
+}
+
 /* ---------- koreksi (scan ulang) & rekap ---------- */
 function tampilLast(){
   if(!lastScan){$('last').className='';return}
@@ -416,7 +456,7 @@ function showTab(t,tetap){
 }
 function hariIni(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function geserHari(n){var p=$('dTgl').value.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n);$('dTgl').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);loadRekap()}
-function loadRekap(){
+function loadRekap(skipFix){
   if(!cfg.url||!cfg.pin)return;
   if(!$('dTgl').value)$('dTgl').value=hariIni();
   $('rekList').innerHTML='<div class="empty">Memuat rekap…</div>';
@@ -424,13 +464,19 @@ function loadRekap(){
     if(!r.ok){$('rekList').innerHTML='';msg(r.msg,'err');return}
     if(!r.data||!r.data.rows){$('rekList').innerHTML='';msg('Script belum diperbarui (butuh v8). Deploy → Kelola deployment → Versi baru.','err');return}
     rekapData=r.data;renderRekap();
+    if(!skipFix&&r.data.ringkas.kurang>0){
+      api({aksi:'lengkapi',tanggal:$('dTgl').value}).then(function(q){
+        if(q.ok&&q.n){msg('✓ '+q.n+' baris dilengkapi otomatis (Status & Tgl Kirim).','ok')}
+        loadRekap(true);
+      }).catch(function(){});
+    }
   }).catch(function(e){$('rekList').innerHTML='';msg('Gagal memuat rekap: '+e.message,'err')});
 }
 function renderRekap(){
   var d=rekapData,s=d.ringkas;
   $('sumBox').innerHTML='<div><b>'+s.total+'</b><small>Unit terscan</small></div><div><b>'+s.customer+'</b><small>Customer</small></div><div><b>'+s.koreksi+'</b><small>Koreksi</small></div><div class="or"><b>'+s.sisa+'</b><small>Belum scan</small></div>';
   var so=$('sumOp');
-  if(s.perOperator.length){so.style.display='';so.innerHTML='<div><b>Per operator:</b> '+s.perOperator.map(function(o){return esc(o.nama)+' '+o.jml}).join(' · ')+(s.warn?' · <b style="color:#a02020">⚠ '+s.warn+' IMEI cek digit</b>':'')+'</div>'}else so.style.display='none';
+  if(s.perOperator.length||s.hapus){so.style.display='';so.innerHTML='<div><b>Per operator:</b> '+s.perOperator.map(function(o){return esc(o.nama)+' '+o.jml}).join(' · ')+(s.hapus?' · 🗑 '+s.hapus+' dihapus':'')+(s.warn?' · <b style="color:#a02020">⚠ '+s.warn+' IMEI cek digit</b>':'')+'</div>'}else so.style.display='none';
   var L=$('rekList');L.innerHTML='';
   if(!d.rows.length){L.innerHTML='<div class="empty">Belum ada hasil scan pada tanggal ini.</div>';return}
   var grp={},urut=[];
@@ -443,7 +489,8 @@ function renderRekap(){
       var a=document.createElement('div');a.className='acts';
       var b1=document.createElement('button');b1.className='sb stop sm';b1.textContent='📷 Scan ulang';b1.onclick=function(){mulaiEdit(x,'rekap')};
       var b2=document.createElement('button');b2.className='sb ghost sm';b2.textContent='⌨';b2.title='Ketik IMEI';b2.onclick=function(){ketikEdit(x)};
-      a.appendChild(b1);a.appendChild(b2);el.appendChild(a);L.appendChild(el);
+      var b3=document.createElement('button');b3.className='sb red sm';b3.textContent='🗑';b3.title='Hapus IMEI';b3.onclick=function(){hapusImei(x)};
+      a.appendChild(b1);a.appendChild(b2);a.appendChild(b3);el.appendChild(a);L.appendChild(el);
     });
   });
 }
@@ -478,8 +525,9 @@ $('tScan').onclick=function(){if(edit)batalEdit();showTab('scan')};
 $('tRekap').onclick=function(){showTab('rekap')};
 $('bLast').onclick=function(){if(lastScan)mulaiEdit({baris:lastScan.baris,cust:lastScan.cust,type:lastScan.type,imei:lastScan.imei},'scan')};
 $('bEditBatal').onclick=batalEdit;
-$('dPrev').onclick=function(){geserHari(-1)};$('dNext').onclick=function(){geserHari(1)};$('dRel').onclick=loadRekap;
-$('dTgl').onchange=loadRekap;
+$('bLastDel').onclick=function(){if(lastScan)hapusImei(lastScan)};
+$('dPrev').onclick=function(){geserHari(-1)};$('dNext').onclick=function(){geserHari(1)};$('dRel').onclick=function(){loadRekap()};
+$('dTgl').onchange=function(){loadRekap()};
 $('bCopy').onclick=function(){if(rekapData)salin(teksRekap())};
 $('bClose').onclick=function(){if(edit){batalEdit();return}active=null;stopCam();render()};
 $('bTorch').onclick=function(){
