@@ -195,7 +195,7 @@ function api(body){
 function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
 /* ---------- data ---------- */
-var lama=0,VER='v9',raw=[],lastLoad='',tmr=null,edit=null,lastScan=null,rekapData=null,tabNow='scan';
+var lama=0,VER='v10',raw=[],lastLoad='',tmr=null,edit=null,lastScan=null,rekapData=null,tabNow='scan';
 function belum(c){return c.units.filter(function(u){return !isDone(u)}).length}
 function renderCust(){
   var q=($('custQ').value||'').trim().toLowerCase(),L=$('custList');L.innerHTML='';
