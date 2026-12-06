@@ -8,7 +8,11 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3fb;color:#14213d;padding-bottom:40px}
-header{background:linear-gradient(135deg,#0b2a5b,#1757c4);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(11,42,91,.35)}
+header{background:linear-gradient(135deg,#0b2a5b,#1757c4);color:#fff;padding:8px 14px 0;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(11,42,91,.35)}
+.top{display:flex;align-items:center;gap:10px;padding-bottom:8px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;border:0;background:rgba(255,255,255,.14);color:#fff;padding:8px;border-radius:10px 10px 0 0;font-weight:700;font-size:14px}
+.tabs button.on{background:#eef3fb;color:#0b2a5b}
 .logo{width:38px;height:38px;border-radius:10px;background:#ff8a1f;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .brand{flex:1;line-height:1.15}
 .brand b{display:block;font-size:16px;letter-spacing:1.2px}
@@ -33,7 +37,7 @@ select{padding:6px 8px;border-radius:8px;border:1.5px solid #c9d6ee;font-size:13
 .prog{margin-top:8px;font-size:13px;color:#475b86;display:flex;justify-content:space-between}
 .bar{height:7px;background:#dde7f8;border-radius:5px;overflow:hidden;margin-top:5px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#1757c4,#2ec27e);width:0;transition:width .3s}
-#cam{display:none;position:sticky;top:60px;z-index:15;background:#0b2a5b;border-radius:14px;padding:8px;margin-bottom:10px;box-shadow:0 4px 14px rgba(11,42,91,.35)}
+#cam{display:none;position:sticky;top:96px;z-index:15;background:#0b2a5b;border-radius:14px;padding:8px;margin-bottom:10px;box-shadow:0 4px 14px rgba(11,42,91,.35)}
 #cam.on{display:block}
 .camtop{display:flex;align-items:center;gap:6px;color:#fff;font-size:13px;margin-bottom:6px}
 .camtop .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,16 +84,40 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 .row{display:flex;gap:8px;margin-top:14px}
 .row button{flex:1;padding:11px;border-radius:10px;border:0;font-weight:700;font-size:14px}
 .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#475b86;margin-top:2px}
+#last{display:none;background:#e3f8ee;border-radius:12px;padding:8px 10px;margin-bottom:10px;align-items:center;gap:8px}
+#last.show{display:flex}
+#last .info{flex:1;min-width:0}
+#editBar{display:none;background:#fff4de;border:1.5px solid #ff8a1f;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px;color:#8a5a00;align-items:center;gap:8px}
+#editBar.show{display:flex}
+#editBar span{flex:1}
+.dtr{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.dtr input{flex:1;padding:9px;border-radius:9px;border:1.5px solid #c9d6ee;font-size:14px;background:#fff}
+.dtr button{padding:9px 12px;border:0;border-radius:9px;background:#fff;color:#1757c4;font-weight:700;box-shadow:0 1px 3px rgba(20,33,61,.1)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.sum div{background:#fff;border-radius:12px;padding:8px 4px;text-align:center;box-shadow:0 1px 3px rgba(20,33,61,.08)}
+.sum b{display:block;font-size:20px;color:#0b2a5b}
+.sum small{font-size:10.5px;color:#5b6d92}
+.sum .or b{color:#ff8a1f}
+.bdg{font-size:11px;border-radius:8px;padding:1px 6px;margin-left:4px;background:#fff4de;color:#8a5a00}
+.bdg.r{background:#fde8e8;color:#a02020}
+.grp{font-size:13px;font-weight:700;color:#0b2a5b;margin:10px 2px 5px;display:flex;justify-content:space-between}
+.sb.sm{padding:8px 10px;font-size:12px}
+.acts{display:flex;gap:5px}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">RGS</div>
-  <div class="brand"><b>RIO GADGET STORE</b><small>Scan IMEI · LIST ORDERAN</small></div>
-  <button class="ib" id="bReload" title="Muat ulang">⟳</button>
-  <button class="ib" id="bSet" title="Pengaturan">⚙</button>
+  <div class="top">
+    <div class="logo">RGS</div>
+    <div class="brand"><b>RIO GADGET STORE</b><small>Scan IMEI · LIST ORDERAN</small></div>
+    <button class="ib" id="bReload" title="Muat ulang">⟳</button>
+    <button class="ib" id="bSet" title="Pengaturan">⚙</button>
+  </div>
+  <div class="tabs"><button id="tScan" class="on">📷 Scan</button><button id="tRekap">📋 Rekap</button></div>
 </header>
 <main>
+<div id="msg"></div>
+<div id="vScan">
   <div class="card">
     <button class="cbtn" id="custBtn"><span class="cn" id="custName">-</span><span class="cc" id="custCnt"></span><span>▾</span></button>
     <div id="custPick"><input id="custQ" type="search" placeholder="Cari customer…" autocomplete="off"><div id="custList"></div></div>
@@ -106,7 +134,8 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
     </div>
   </div>
 
-  <div id="msg"></div>
+  <div id="editBar"><span id="editTxt"></span><button class="sb stop sm" id="bEditBatal">Batal</button></div>
+  <div id="last"><div class="info"><small>Scan terakhir</small><b id="lastT">-</b><div class="im" id="lastI"></div></div><button class="sb stop" id="bLast">✎ Edit</button></div>
 
   <div class="flt">Tampilkan order: <select id="fHari"><option value="0">Semua</option><option value="3">3 hari terakhir</option><option value="7">7 hari terakhir</option><option value="14">14 hari terakhir</option><option value="30">30 hari terakhir</option></select></div>
   <div id="lamaNote"></div>
@@ -124,6 +153,15 @@ dialog input[type=text],dialog input[type=password],dialog input[type=url]{width
 
   <div class="sec"><span>Riwayat sesi ini</span></div>
   <div class="card hist" id="hist"><div>Belum ada.</div></div>
+</div>
+
+<div id="vRekap" style="display:none">
+  <div class="dtr"><button id="dPrev">‹</button><input type="date" id="dTgl"><button id="dNext">›</button><button id="dRel">⟳</button></div>
+  <div class="sum" id="sumBox"></div>
+  <div class="card hist" id="sumOp" style="display:none"></div>
+  <div class="row" style="margin:0 0 6px"><button style="background:#1757c4;color:#fff" id="bCopy">📋 Salin rekap</button></div>
+  <div id="rekList"></div>
+</div>
 </main>
 
 <dialog id="dlgSet">
@@ -153,7 +191,7 @@ function api(body){
 function luhn(s){var j=0,g=false;for(var i=s.length-1;i>=0;i--){var n=+s[i];if(g){n*=2;if(n>9)n-=9}j+=n;g=!g}return j%10===0}
 
 /* ---------- data ---------- */
-var lama=0,VER='v7',raw=[],lastLoad='',tmr=null;
+var lama=0,VER='v8',raw=[],lastLoad='',tmr=null,edit=null,lastScan=null,rekapData=null,tabNow='scan';
 function belum(c){return c.units.filter(function(u){return !isDone(u)}).length}
 function renderCust(){
   var q=($('custQ').value||'').trim().toLowerCase(),L=$('custList');L.innerHTML='';
@@ -212,7 +250,7 @@ function render(){
     el.innerHTML='<div class="dot">'+(d?'✓':'○')+'</div><div class="info"><b>'+esc(u.type)+'</b><small>'+esc(u.tgl)+(u.kel?' · '+esc(u.kel):'')+(d?' · DI KIRIM':' · Belum')+'</small>'+(d?'<div class="im">'+esc(u.imei)+'</div>':'')+'</div>';
     var b=document.createElement('button');
     if(active===u.baris){b.className='sb stop';b.textContent='Batal'}
-    else if(d){b.className='sb ghost';b.textContent='Ganti'}
+    else if(d){b.className='sb stop';b.textContent='✎ Edit'}
     else{b.className='sb';b.textContent='Scan'}
     b.onclick=function(){pilih(u)};
     el.appendChild(b);
@@ -228,7 +266,7 @@ function pilih(u){
   $('camFor').textContent=u.type;
   render();startCam();
 }
-function aktifUnit(){var c=cur();if(!c)return null;for(var i=0;i<c.units.length;i++)if(c.units[i].baris===active)return c.units[i];return null}
+function aktifUnit(){if(edit&&active===edit.baris)return edit;var c=cur();if(!c)return null;for(var i=0;i<c.units.length;i++)if(c.units[i].baris===active)return c.units[i];return null}
 
 /* ---------- simpan ---------- */
 function simpan(imei,dari){
@@ -242,6 +280,15 @@ function simpan(imei,dari){
       hist.unshift(u.type+' → '+r.imei+(r.warn?' ⚠':''));hist=hist.slice(0,8);
       $('hist').innerHTML=hist.map(function(h){return '<div>'+esc(h)+'</div>'}).join('');
       msg((r.warn?'⚠ ':'✓ ')+u.type+': '+r.imei+(r.warn?' — cek digit tidak lolos, periksa ulang':' · status & tgl kirim terisi'),r.warn?'warn':'ok');
+      lastScan={baris:u.baris,cust:u.cust,type:u.type,imei:r.imei};tampilLast();
+      var wasEdit=(u===edit);
+      if(wasEdit){
+        data.forEach(function(k){k.units.forEach(function(x){if(x.baris===u.baris)x.imei=r.imei})});
+        var dr=edit.dari;edit=null;active=null;stopCam();$('editBar').className='';
+        renderCust();render();
+        if(dr==='rekap'){showTab('rekap')}
+        return;
+      }
       active=null;
       var c=cur(),nx=null;
       if($('chkAuto').checked&&c){for(var i=0;i<c.units.length;i++)if(!isDone(c.units[i])){nx=c.units[i];break}}
@@ -252,7 +299,7 @@ function simpan(imei,dari){
     }else{
       beep(false);
       if(r.sudah){u.imei=r.imei;active=null;stopCam();render();msg(r.msg,'warn')}
-      else{msg(r.msg,'err');if(r.muat){active=null;stopCam();muat(curCust)}}
+      else{msg(r.msg,'err');if(r.muat){var e0=edit;edit=null;active=null;stopCam();$('editBar').className='';muat(curCust);if(e0&&e0.dari==='rekap')showTab('rekap')}}
       cool[imei]=Date.now()+6000;
     }
   }).catch(function(e){busy=false;msg('Gagal simpan: '+e.message,'err')});
@@ -320,6 +367,7 @@ function olah(res){
   if(!res||!res.length||active==null)return;
   var pakai={};
   var c=cur();if(c)data.forEach(function(k){k.units.forEach(function(u){if(isDone(u))pakai[u.imei]=1})});
+  if(edit)pakai[edit.imei]=1;
   var list=[];
   res.forEach(function(b){var im=ambilImei(b.rawValue);if(im){var y=b.boundingBox?b.boundingBox.y:0;list.push({im:im,y:y})}});
   if(!list.length)return;
@@ -332,6 +380,89 @@ function olah(res){
   if(lastCnt>=3){lastRaw='';lastCnt=0;cool[pick]=Date.now()+4000;simpan(pick,'cam')}
 }
 
+/* ---------- koreksi (scan ulang) & rekap ---------- */
+function tampilLast(){
+  if(!lastScan){$('last').className='';return}
+  $('last').className='show';$('lastT').textContent=lastScan.cust+' · '+lastScan.type;$('lastI').textContent=lastScan.imei;
+}
+function mulaiEdit(it,dari){
+  if(!it.imei||it.berubah){msg('Baris ini sudah berubah di sheet. Muat ulang rekap.','warn');return}
+  edit={baris:it.baris,cust:it.cust,type:it.type,imei:it.imei,_timpa:true,dari:dari};
+  active=it.baris;lastRaw='';lastCnt=0;
+  $('editTxt').textContent='Koreksi: '+it.type+' ('+it.cust+') · IMEI lama '+it.imei;
+  $('editBar').className='show';$('camFor').textContent=it.type;
+  showTab('scan',true);render();startCam();
+}
+function batalEdit(){
+  var dr=edit?edit.dari:'scan';
+  edit=null;active=null;stopCam();$('editBar').className='';render();
+  if(dr==='rekap')showTab('rekap');
+}
+function ketikEdit(it){
+  if(it.berubah){msg('Baris ini sudah berubah di sheet. Muat ulang rekap.','warn');return}
+  var v=prompt('IMEI baru untuk '+it.type+' ('+it.cust+')\nIMEI sekarang: '+it.imei+'\n\nKetik 15 angka:','');
+  if(v===null)return;
+  v=v.replace(/\D/g,'');
+  if(v.length!==15){msg('IMEI harus 15 angka.','err');return}
+  edit={baris:it.baris,cust:it.cust,type:it.type,imei:it.imei,_timpa:true,dari:'rekap'};
+  active=it.baris;simpan(v,'man');
+}
+function showTab(t,tetap){
+  tabNow=t;
+  $('vScan').style.display=t==='scan'?'':'none';$('vRekap').style.display=t==='rekap'?'':'none';
+  $('tScan').className=t==='scan'?'on':'';$('tRekap').className=t==='rekap'?'on':'';
+  if(t==='rekap'){if(!tetap&&stream){active=null;stopCam()}loadRekap()}
+  window.scrollTo(0,0);
+}
+function hariIni(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function geserHari(n){var p=$('dTgl').value.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n);$('dTgl').value=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);loadRekap()}
+function loadRekap(){
+  if(!cfg.url||!cfg.pin)return;
+  if(!$('dTgl').value)$('dTgl').value=hariIni();
+  $('rekList').innerHTML='<div class="empty">Memuat rekap…</div>';
+  api({aksi:'rekap',tanggal:$('dTgl').value}).then(function(r){
+    if(!r.ok){$('rekList').innerHTML='';msg(r.msg,'err');return}
+    if(!r.data||!r.data.rows){$('rekList').innerHTML='';msg('Script belum diperbarui (butuh v8). Deploy → Kelola deployment → Versi baru.','err');return}
+    rekapData=r.data;renderRekap();
+  }).catch(function(e){$('rekList').innerHTML='';msg('Gagal memuat rekap: '+e.message,'err')});
+}
+function renderRekap(){
+  var d=rekapData,s=d.ringkas;
+  $('sumBox').innerHTML='<div><b>'+s.total+'</b><small>Unit terscan</small></div><div><b>'+s.customer+'</b><small>Customer</small></div><div><b>'+s.koreksi+'</b><small>Koreksi</small></div><div class="or"><b>'+s.sisa+'</b><small>Belum scan</small></div>';
+  var so=$('sumOp');
+  if(s.perOperator.length){so.style.display='';so.innerHTML='<div><b>Per operator:</b> '+s.perOperator.map(function(o){return esc(o.nama)+' '+o.jml}).join(' · ')+(s.warn?' · <b style="color:#a02020">⚠ '+s.warn+' IMEI cek digit</b>':'')+'</div>'}else so.style.display='none';
+  var L=$('rekList');L.innerHTML='';
+  if(!d.rows.length){L.innerHTML='<div class="empty">Belum ada hasil scan pada tanggal ini.</div>';return}
+  var grp={},urut=[];
+  d.rows.forEach(function(x){var k=x.cust.toUpperCase();if(!grp[k]){grp[k]={cust:x.cust,rows:[]};urut.push(k)}grp[k].rows.push(x)});
+  urut.forEach(function(k){
+    var g=grp[k],h=document.createElement('div');h.className='grp';h.innerHTML='<span>'+esc(g.cust)+'</span><span>'+g.rows.length+' unit</span>';L.appendChild(h);
+    g.rows.forEach(function(x){
+      var el=document.createElement('div');el.className='u done';
+      el.innerHTML='<div class="dot">✓</div><div class="info"><b>'+esc(x.type)+(x.warn?'<span class="bdg r">⚠ cek digit</span>':'')+(x.koreksi?'<span class="bdg">✎ '+x.koreksi+'× koreksi</span>':'')+(x.berubah?'<span class="bdg r">baris berubah</span>':'')+'</b><small>'+esc(x.waktu)+' · '+esc(x.operator)+'</small><div class="im">'+esc(x.imei||'-')+'</div></div>';
+      var a=document.createElement('div');a.className='acts';
+      var b1=document.createElement('button');b1.className='sb stop sm';b1.textContent='📷 Scan ulang';b1.onclick=function(){mulaiEdit(x,'rekap')};
+      var b2=document.createElement('button');b2.className='sb ghost sm';b2.textContent='⌨';b2.title='Ketik IMEI';b2.onclick=function(){ketikEdit(x)};
+      a.appendChild(b1);a.appendChild(b2);el.appendChild(a);L.appendChild(el);
+    });
+  });
+}
+function teksRekap(){
+  var d=rekapData,s=d.ringkas,p=d.tgl.split('-'),t=[];
+  t.push('*REKAP SCAN IMEI - RIO GADGET STORE*');
+  t.push('Tanggal: '+p[2]+'/'+p[1]+'/'+p[0]);
+  t.push('Unit terscan: '+s.total+' | Customer: '+s.customer+' | Koreksi: '+s.koreksi+' | Belum scan: '+s.sisa);
+  if(s.perOperator.length)t.push('Operator: '+s.perOperator.map(function(o){return o.nama+' '+o.jml}).join(', '));
+  var grp={},urut=[];
+  d.rows.forEach(function(x){var k=x.cust.toUpperCase();if(!grp[k]){grp[k]={cust:x.cust,rows:[]};urut.push(k)}grp[k].rows.push(x)});
+  urut.forEach(function(k){t.push('');t.push('*'+grp[k].cust+'* ('+grp[k].rows.length+')');grp[k].rows.forEach(function(x){t.push('- '+x.type+' : '+(x.imei||'-')+(x.warn?' (cek digit)':''))})});
+  return t.join('\n');
+}
+function salin(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){msg('✓ Rekap disalin. Tempel di WhatsApp.','ok')}).catch(function(){salin2(txt)})}else salin2(txt);
+}
+function salin2(txt){var a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');msg('✓ Rekap disalin.','ok')}catch(e){msg('Gagal menyalin.','err')}document.body.removeChild(a)}
+
 /* ---------- event ---------- */
 $('custBtn').onclick=function(){var p=$('custPick');p.classList.toggle('show');if(p.classList.contains('show')){renderCust();$('custQ').focus()}};
 $('custQ').oninput=renderCust;
@@ -342,8 +473,15 @@ $('fHari').onchange=function(){
   if(!data.some(function(c){return c.cust===curCust}))curCust=data.length?data[0].cust:null;
   renderCust();render();
 };
-$('bReload').onclick=function(){active=null;stopCam();muat(curCust)};
-$('bClose').onclick=function(){active=null;stopCam();render()};
+$('bReload').onclick=function(){if(tabNow==='rekap'){loadRekap();return}active=null;stopCam();muat(curCust)};
+$('tScan').onclick=function(){if(edit)batalEdit();showTab('scan')};
+$('tRekap').onclick=function(){showTab('rekap')};
+$('bLast').onclick=function(){if(lastScan)mulaiEdit({baris:lastScan.baris,cust:lastScan.cust,type:lastScan.type,imei:lastScan.imei},'scan')};
+$('bEditBatal').onclick=batalEdit;
+$('dPrev').onclick=function(){geserHari(-1)};$('dNext').onclick=function(){geserHari(1)};$('dRel').onclick=loadRekap;
+$('dTgl').onchange=loadRekap;
+$('bCopy').onclick=function(){if(rekapData)salin(teksRekap())};
+$('bClose').onclick=function(){if(edit){batalEdit();return}active=null;stopCam();render()};
 $('bTorch').onclick=function(){
   if(!track)return;torchOn=!torchOn;
   track.applyConstraints({advanced:[{torch:torchOn}]}).then(function(){$('bTorch').className=torchOn?'act':''}).catch(function(){torchOn=false;msg('Senter tidak didukung di perangkat ini.','warn')});
@@ -365,10 +503,10 @@ $('sSimpan').onclick=function(){
   $('dlgSet').close();muat();
 };
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden){if(stream){active=null;stopCam();render()}}
-  else muat(curCust,true);
+  if(document.hidden){if(stream){if(edit){edit=null;$('editBar').className=''}active=null;stopCam();render()}}
+  else if(tabNow==='scan')muat(curCust,true);
 });
-setInterval(function(){if(!document.hidden&&!stream&&!busy&&cfg.url&&cfg.pin)muat(curCust,true)},30000);
+setInterval(function(){if(tabNow==='scan'&&!document.hidden&&!stream&&!busy&&cfg.url&&cfg.pin)muat(curCust,true)},30000);
 muat();
 })();
 </script>
